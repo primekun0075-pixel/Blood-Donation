@@ -1,0 +1,19 @@
+{
+  "name": "blood-donation-camp-management",
+  "version": "1.0.0",
+  "description": "Blood Donation Camp Management System inspired by NHS Give Blood platform",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "npm --prefix backend run dev",
+    "client": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start"
+  },
+  "keywords": ["blood-donation", "healthcare", "management-system"],
+  "author": "Blood Donation Management Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
