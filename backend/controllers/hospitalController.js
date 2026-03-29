@@ -1,5 +1,5 @@
 const { body, validationResult } = require('express-validator');
-const { query, transaction } = require('../models/db');
+const { db, query, transaction } = require('../models/db');
 
 // Get hospital dashboard data
 const getDashboard = async (req, res) => {
@@ -154,19 +154,24 @@ const createRequest = async (req, res) => {
     }
 
     // Create blood request
-    const result = await query(`
-      INSERT INTO blood_requests 
-      (hospital_id, blood_group, units_requested, urgency_level, patient_info, status)
-      VALUES (?, ?, ?, ?, ?, 'pending')
-    `, [hospital.hospital_id, blood_group, units_requested, urgency_level, patient_info]);
+    const result = await new Promise((resolve, reject) => {
+      db.run(`
+        INSERT INTO blood_requests
+        (hospital_id, blood_group, units_requested, urgency_level, patient_info, status)
+        VALUES (?, ?, ?, ?, ?, 'pending')
+      `, [hospital.hospital_id, blood_group, units_requested, urgency_level, patient_info], function(err) {
+        if (err) reject(err);
+        else resolve({ lastID: this.lastID });
+      });
+    });
 
     // Create notification for admin
     const adminUsers = await query('SELECT user_id FROM users WHERE role = "admin"');
     for (const admin of adminUsers) {
       await query(`
         INSERT INTO notifications (user_id, title, message, type)
-        VALUES (?, ?, ?, 'warning')
-      `, [admin.user_id, 'New Blood Request', 
+        VALUES (?, ?, ?, ?)
+      `, [admin.user_id, 'New Blood Request',
           `New blood request: ${units_requested} units of ${blood_group} blood needed`, 'warning']);
     }
 
@@ -174,7 +179,7 @@ const createRequest = async (req, res) => {
       success: true,
       message: 'Blood request created successfully',
       data: {
-        request_id: result.insertId
+        request_id: result.lastID
       }
     });
   } catch (error) {
@@ -307,8 +312,8 @@ const cancelRequest = async (req, res) => {
     for (const admin of adminUsers) {
       await query(`
         INSERT INTO notifications (user_id, title, message, type)
-        VALUES (?, ?, ?, 'info')
-      `, [admin.user_id, 'Blood Request Cancelled', 
+        VALUES (?, ?, ?, ?)
+      `, [admin.user_id, 'Blood Request Cancelled',
           `Blood request #${request_id} has been cancelled`, 'info']);
     }
 

@@ -2,6 +2,9 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 
+// Schema file path
+const SCHEMA_PATH = path.join(__dirname, '..', 'database', 'sqlite_schema.sql');
+
 // Database file path
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'blood_donation.db');
 
@@ -97,9 +100,45 @@ const transaction = async (callback) => {
   });
 };
 
+// Initialize database with schema if tables don't exist
+const initDatabase = async () => {
+  // Check if tables already exist
+  const tables = await query("SELECT name FROM sqlite_master WHERE type='table'");
+  if (tables.length > 0) {
+    console.log('✅ Database tables already exist');
+    return;
+  }
+
+  if (!fs.existsSync(SCHEMA_PATH)) {
+    console.error('❌ Schema file not found at:', SCHEMA_PATH);
+    throw new Error('Schema file not found');
+  }
+
+  const schema = fs.readFileSync(SCHEMA_PATH, 'utf8');
+  const statements = schema.split(';').filter(s => s.trim());
+
+  console.log('🔄 Initializing database with schema...');
+  for (const statement of statements) {
+    if (statement.trim()) {
+      try {
+        await new Promise((resolve, reject) => {
+          db.run(statement + ';', (err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+      } catch (err) {
+        console.error('Schema execution error:', err.message);
+      }
+    }
+  }
+  console.log('✅ Database schema initialized');
+};
+
 module.exports = {
   db,
   query,
   transaction,
-  testConnection
+  testConnection,
+  initDatabase
 };

@@ -4,7 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
-const { testConnection } = require('./models/db');
+const { testConnection, initDatabase } = require('./models/db');
 
 // Import routes
 const authRoutes = require('./routes/authRoutes');
@@ -184,7 +184,10 @@ const startServer = async () => {
   try {
     // Test database connection
     await testConnection();
-    
+
+    // Initialize database schema if needed
+    await initDatabase();
+
     app.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);

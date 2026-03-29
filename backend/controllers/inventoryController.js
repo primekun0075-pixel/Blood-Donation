@@ -138,7 +138,7 @@ const recordDonation = async (req, res) => {
       // Insert donation record
       await connection.execute(
         'INSERT INTO donations (donor_id, camp_id, blood_group, donation_date, units_collected, status) VALUES (?, ?, ?, ?, ?, "completed")',
-        [donor_id, camp_id, donation_date, blood_group, units_collected]
+        [donor_id, camp_id, blood_group, donation_date, units_collected]
       );
 
       // Update blood inventory
@@ -201,7 +201,7 @@ const fulfillRequest = async (req, res) => {
     await transaction(async (connection) => {
       // Update request status
       await connection.execute(
-        'UPDATE blood_requests SET status = "fulfilled", fulfillment_date = NOW() WHERE request_id = ?',
+        'UPDATE blood_requests SET status = "fulfilled", fulfillment_date = DATETIME(\'now\') WHERE request_id = ?',
         [request_id]
       );
 
@@ -212,7 +212,7 @@ const fulfillRequest = async (req, res) => {
       );
 
       // Get hospital user_id for notification
-      const [hospitalUsers] = await connection.execute(
+      const hospitalUsers = await connection.query(
         'SELECT user_id FROM hospitals WHERE hospital_id = ?',
         [request.hospital_id]
       );
@@ -220,8 +220,8 @@ const fulfillRequest = async (req, res) => {
       // Create notification for hospital
       if (hospitalUsers.length > 0) {
         await connection.execute(
-          'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, "success")',
-          [hospitalUsers[0].user_id, 'Blood Request Fulfilled', 
+          'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+          [hospitalUsers[0].user_id, 'Blood Request Fulfilled',
            `Your request for ${request.units_approved} units of ${request.blood_group} blood has been fulfilled`, 'success']
         );
       }
@@ -250,26 +250,26 @@ const getInventoryHistory = async (req, res) => {
     let queryParams = [];
 
     if (blood_group) {
-      whereConditions.push('blood_group = ?');
+      whereConditions.push('dn.blood_group = ?');
       queryParams.push(blood_group);
     }
 
     if (date_from) {
-      whereConditions.push('donation_date >= ?');
+      whereConditions.push('dn.donation_date >= ?');
       queryParams.push(date_from);
     }
 
     if (date_to) {
-      whereConditions.push('donation_date <= ?');
+      whereConditions.push('dn.donation_date <= ?');
       queryParams.push(date_to);
     }
 
     // Get donations (inventory additions)
     const donations = await query(`
-      SELECT 
+      SELECT
         'donation' as transaction_type,
-        donation_id as transaction_id,
-        blood_group,
+        dn.donation_id as transaction_id,
+        dn.blood_group,
         units_collected as units,
         donation_date as transaction_date,
         u.name as donor_name,

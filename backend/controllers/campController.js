@@ -196,7 +196,7 @@ const getCampStats = async (req, res) => {
         COUNT(CASE WHEN status = 'ongoing' THEN 1 END) as ongoing_camps,
         COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_camps,
         COUNT(CASE WHEN status = 'cancelled' THEN 1 END) as cancelled_camps,
-        SUM(CASE WHEN camp_date >= CURDATE() THEN capacity ELSE 0 END) as upcoming_capacity,
+        SUM(CASE WHEN camp_date >= DATE('now') THEN capacity ELSE 0 END) as upcoming_capacity,
         SUM(capacity) as total_capacity
       FROM blood_camps
     `);

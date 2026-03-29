@@ -1,4 +1,4 @@
-const { query, transaction } = require('../models/db');
+const { db, query, transaction } = require('../models/db');
 
 // Get admin dashboard with analytics
 const getDashboard = async (req, res) => {
@@ -17,12 +17,12 @@ const getDashboard = async (req, res) => {
     // Get monthly donation statistics for the last 12 months
     const monthlyStats = await query(`
       SELECT 
-        DATE_FORMAT(donation_date, '%Y-%m') as month,
+        STRFTIME('%Y-%m', donation_date) as month,
         COUNT(*) as donations,
         SUM(units_collected) as units_collected
       FROM donations
-      WHERE donation_date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
-      GROUP BY DATE_FORMAT(donation_date, '%Y-%m')
+      WHERE donation_date >= DATE('now', '-12 months')
+      GROUP BY STRFTIME('%Y-%m', donation_date)
       ORDER BY month ASC
     `);
 
@@ -80,7 +80,7 @@ const getDashboard = async (req, res) => {
         capacity,
         (SELECT COUNT(*) FROM camp_registrations cr WHERE cr.camp_id = bc.camp_id AND cr.status IN ('registered', 'confirmed')) as registered_count
       FROM blood_camps bc
-      WHERE bc.camp_date >= CURDATE() AND bc.status = 'upcoming'
+      WHERE bc.camp_date >= DATE('now') AND bc.status = 'upcoming'
       ORDER BY bc.camp_date ASC
       LIMIT 10
     `);
@@ -367,14 +367,15 @@ const getRequests = async (req, res) => {
     }
 
     const requests = await query(`
-      SELECT 
+      SELECT
         br.*,
         h.hospital_name,
         h.address,
-        h.city,
+        u.city,
         bi.units_available
       FROM blood_requests br
       JOIN hospitals h ON br.hospital_id = h.hospital_id
+      JOIN users u ON h.user_id = u.user_id
       LEFT JOIN blood_inventory bi ON br.blood_group = bi.blood_group
       WHERE ${whereConditions.join(' AND ')}
       ORDER BY br.request_date DESC
@@ -477,7 +478,7 @@ const approveRequest = async (req, res) => {
     await transaction(async (connection) => {
       // Update request status
       await connection.execute(
-        'UPDATE blood_requests SET status = "approved", units_approved = ?, approval_date = NOW() WHERE request_id = ?',
+        'UPDATE blood_requests SET status = "approved", units_approved = ?, approval_date = DATETIME(\'now\') WHERE request_id = ?',
         [units_approved, request_id]
       );
 
@@ -488,7 +489,7 @@ const approveRequest = async (req, res) => {
       );
 
       // Get hospital user_id for notification
-      const [hospitalUsers] = await connection.execute(
+      const hospitalUsers = await connection.query(
         'SELECT user_id FROM hospitals WHERE hospital_id = ?',
         [request.hospital_id]
       );
@@ -496,8 +497,8 @@ const approveRequest = async (req, res) => {
       // Create notification for hospital
       if (hospitalUsers.length > 0) {
         await connection.execute(
-          'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, "success")',
-          [hospitalUsers[0].user_id, 'Blood Request Approved', 
+          'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+          [hospitalUsers[0].user_id, 'Blood Request Approved',
            `Your request for ${units_approved} units of ${request.blood_group} blood has been approved`, 'success']
         );
       }
@@ -539,7 +540,7 @@ const rejectRequest = async (req, res) => {
 
     // Update request status
     await query(
-      'UPDATE blood_requests SET status = "rejected", rejection_reason = ?, approval_date = NOW() WHERE request_id = ?',
+      'UPDATE blood_requests SET status = "rejected", rejection_reason = ?, approval_date = DATETIME(\'now\') WHERE request_id = ?',
       [rejection_reason, request_id]
     );
 
@@ -552,8 +553,8 @@ const rejectRequest = async (req, res) => {
     // Create notification for hospital
     if (hospitalUsers.length > 0) {
       await query(
-        'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, "error")',
-        [hospitalUsers[0].user_id, 'Blood Request Rejected', 
+        'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+        [hospitalUsers[0].user_id, 'Blood Request Rejected',
          `Your blood request has been rejected. Reason: ${rejection_reason}`, 'error']
       );
     }
@@ -574,19 +575,24 @@ const rejectRequest = async (req, res) => {
 // Create new blood camp
 const createCamp = async (req, res) => {
   try {
-    const { title, location, city, camp_date, camp_time, organizer, capacity, description } = req.body;
+    const { title, location, state, city, camp_date, camp_time, organizer, capacity, description } = req.body;
 
     // Create camp
-    const result = await query(`
-      INSERT INTO blood_camps (title, location, city, camp_date, camp_time, organizer, capacity, description)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [title, location, city, camp_date, camp_time, organizer, capacity, description]);
+    const result = await new Promise((resolve, reject) => {
+      db.run(`
+        INSERT INTO blood_camps (title, location, state, city, camp_date, camp_time, organizer, capacity, description)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `, [title, location, state, city, camp_date, camp_time, organizer, capacity, description], function(err) {
+        if (err) reject(err);
+        else resolve({ lastID: this.lastID });
+      });
+    });
 
     res.status(201).json({
       success: true,
       message: 'Blood camp created successfully',
       data: {
-        camp_id: result.insertId
+        camp_id: result.lastID
       }
     });
   } catch (error) {

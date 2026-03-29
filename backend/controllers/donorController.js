@@ -47,7 +47,7 @@ const getDashboard = async (req, res) => {
              CASE WHEN cr.donor_id IS NOT NULL THEN true ELSE false END as registered
       FROM blood_camps bc
       LEFT JOIN camp_registrations cr ON bc.camp_id = cr.camp_id AND cr.donor_id = ?
-      WHERE bc.camp_date >= CURDATE() AND bc.status = 'upcoming'
+      WHERE bc.camp_date >= DATE('now') AND bc.status = 'upcoming'
       ORDER BY bc.camp_date ASC
       LIMIT 10
     `, [donor.donor_id]);
@@ -97,7 +97,7 @@ const getCamps = async (req, res) => {
 
     const donor = donors[0];
 
-    let whereConditions = ['bc.camp_date >= CURDATE()', 'bc.status = "upcoming"'];
+    let whereConditions = ['bc.camp_date >= DATE(\'now\')', 'bc.status = "upcoming"'];
     let queryParams = [];
 
     if (city) {
@@ -227,7 +227,7 @@ const registerForCamp = async (req, res) => {
 
     // Create notification
     await query(
-      'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, "success")',
+      'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
       [userId, 'Camp Registration Successful', `You have successfully registered for ${camp.title}`, 'success']
     );
 
