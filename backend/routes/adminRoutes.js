@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const {
   getDashboard,
+  getInviteCode,
   getDonors,
   getHospitals,
   getCamps,
@@ -20,6 +21,7 @@ router.use(adminOnly);
 
 // Dashboard
 router.get('/dashboard', getDashboard);
+router.get('/invite-code', getInviteCode);
 
 // Donors management
 router.get('/donors', getDonors);

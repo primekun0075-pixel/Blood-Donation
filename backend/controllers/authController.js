@@ -67,9 +67,20 @@ const registerValidation = [
   body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
   body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
   body('phone').optional().isMobilePhone().withMessage('Valid phone number required'),
-  body('state').trim().isLength({ min: 2, max: 100 }).withMessage('State must be 2-100 characters'),
-  body('city').trim().isLength({ min: 2, max: 100 }).withMessage('City must be 2-100 characters'),
-  body('role').isIn(['donor', 'hospital']).withMessage('Role must be donor or hospital')
+  body('state').optional().trim().isLength({ min: 2, max: 100 }).withMessage('State must be 2-100 characters'),
+  body('city').optional().trim().isLength({ min: 2, max: 100 }).withMessage('City must be 2-100 characters'),
+  body('role').isIn(['donor', 'hospital', 'admin']).withMessage('Role must be donor, hospital, or admin'),
+  body('admin_code')
+    .if(body('role').equals('admin'))
+    .notEmpty().withMessage('Admin invite code is required')
+    .bail()
+    .custom((value) => {
+      const validCode = process.env.ADMIN_INVITE_CODE || 'ADMIN-SECRET-2026'
+      if (value !== validCode) {
+        throw new Error('Invalid admin invite code')
+      }
+      return true
+    })
 ];
 
 const donorValidation = [

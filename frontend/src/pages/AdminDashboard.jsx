@@ -14,7 +14,8 @@ import {
   Clock,
   Plus,
   Eye,
-  Settings
+  Settings,
+  Shield
 } from 'lucide-react'
 import BloodGroupBadge from '../components/BloodGroupBadge'
 import StatCard from '../components/StatCard'
@@ -335,6 +336,19 @@ const AdminDashboard = () => {
             <div>
               <h3 className="font-semibold text-gray-900">Manage Camps</h3>
               <p className="text-sm text-gray-600">Create and manage donation camps</p>
+            </div>
+          </div>
+        </Link>
+
+        <Link
+          to="/admin/invite-code"
+          className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow"
+        >
+          <div className="flex items-center space-x-3">
+            <Shield className="h-8 w-8 text-yellow-600" />
+            <div>
+              <h3 className="font-semibold text-gray-900">Admin Invite Code</h3>
+              <p className="text-sm text-gray-600">Generate or share the secure admin invite code</p>
             </div>
           </div>
         </Link>

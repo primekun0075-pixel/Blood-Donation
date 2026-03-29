@@ -22,6 +22,11 @@ router.post('/register/hospital',
   register
 );
 
+router.post('/register/admin',
+  [...registerValidation],
+  register
+);
+
 router.post('/login', 
   loginValidation, 
   login

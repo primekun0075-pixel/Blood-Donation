@@ -122,6 +122,29 @@ const getDashboard = async (req, res) => {
   }
 };
 
+// Get current admin invite code
+const getInviteCode = async (req, res) => {
+  try {
+    const defaultCode = 'ADMIN-SECRET-2026';
+    const inviteCode = process.env.ADMIN_INVITE_CODE || defaultCode;
+    const isDefault = inviteCode === defaultCode;
+
+    res.json({
+      success: true,
+      data: {
+        invite_code: inviteCode,
+        is_default: isDefault
+      }
+    });
+  } catch (error) {
+    console.error('Get invite code error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get invite code'
+    });
+  }
+};
+
 // Get all donors with pagination and filters
 const getDonors = async (req, res) => {
   try {
@@ -577,6 +600,7 @@ const createCamp = async (req, res) => {
 
 module.exports = {
   getDashboard,
+  getInviteCode,
   getDonors,
   getHospitals,
   getCamps,

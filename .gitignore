@@ -1,1 +1,3 @@
 node_modules
+backend/data/blood_donation.db
+backend/data/*.db

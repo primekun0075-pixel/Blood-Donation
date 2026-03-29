@@ -46,8 +46,12 @@ export const authAPI = {
     if (userData.role === 'hospital') {
       return api.post('/auth/register/hospital', userData)
     }
+    if (userData.role === 'admin') {
+      return api.post('/auth/register/admin', userData)
+    }
     return api.post('/auth/register', userData)
   },
+  registerAdmin: (userData) => api.post('/auth/register/admin', { ...userData, role: 'admin' }),
   registerDonor: (userData) => api.post('/auth/register', { ...userData, role: 'donor' }),
   registerHospital: (userData) => api.post('/auth/register/hospital', { ...userData, role: 'hospital' }),
   getProfile: () => api.get('/auth/profile'),
@@ -78,6 +82,7 @@ export const hospitalAPI = {
 // Admin API
 export const adminAPI = {
   getDashboard: () => api.get('/admin/dashboard'),
+  getInviteCode: () => api.get('/admin/invite-code'),
   getDonors: (params) => api.get('/admin/donors', { params }),
   getHospitals: (params) => api.get('/admin/hospitals', { params }),
   getCamps: (params) => api.get('/admin/camps', { params }),

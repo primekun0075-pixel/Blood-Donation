@@ -13,6 +13,7 @@ import Login from './pages/Login'
 import RegisterDonor from './pages/RegisterDonor'
 import RegisterHospital from './pages/RegisterHospital'
 
+
 // Dashboards
 import DonorDashboard from './dashboards/DonorDashboard'
 import HospitalDashboard from './pages/HospitalDashboard'
@@ -46,6 +47,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register/donor" element={<RegisterDonor />} />
             <Route path="/register/hospital" element={<RegisterHospital />} />
+
 
             {/* Protected Routes - Donor */}
             <Route path="/donor" element={

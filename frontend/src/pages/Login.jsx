@@ -9,6 +9,7 @@ const Login = () => {
     email: '',
     password: ''
   })
+  const [loginType, setLoginType] = useState('donor')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const { login, user, isAuthenticated } = useAuth()
@@ -69,7 +70,30 @@ const Login = () => {
               create a new account
             </Link>
           </p>
+
+        <div className="mt-6 flex justify-center gap-2">
+            {['donor', 'hospital', 'admin'].map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setLoginType(type)}
+                className={`px-4 py-2 rounded-full border text-sm font-medium ${
+                  loginType === type
+                    ? 'bg-primary-600 text-white border-primary-600'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                {type === 'admin' ? 'Admin' : type === 'hospital' ? 'Hospital' : 'Donor'}
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-2 text-sm text-gray-600 text-center">
+            Use your credentials to sign in.
+          </p>
         </div>
+
+
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
@@ -88,6 +112,7 @@ const Login = () => {
                 value={formData.email}
                 onChange={handleChange}
               />
+
             </div>
 
             <div>
@@ -169,34 +194,27 @@ const Login = () => {
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <Link
-              to="/register/donor"
-              className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Register as Donor
-            </Link>
-            <Link
-              to="/register/hospital"
-              className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Register as Hospital
-            </Link>
-          </div>
+<div className="mt-6 grid grid-cols-2 gap-3">
+              <Link
+                to="/register/donor"
+                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Register as Donor
+              </Link>
+              <Link
+                to="/register/hospital"
+                className="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Register as Hospital
+              </Link>
+            </div>
+
         </div>
 
-        {/* Demo Credentials */}
-        <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <h4 className="text-sm font-medium text-blue-900 mb-2">Demo Credentials:</h4>
-          <div className="space-y-1 text-xs text-blue-700">
-            <p><strong>Admin:</strong> admin@bloodbank.com / admin123</p>
-            <p><strong>Donor:</strong> donor@example.com / donor123</p>
-            <p><strong>Hospital:</strong> hospital@example.com / hospital123</p>
-          </div>
-        </div>
       </div>
     </div>
   )
 }
 
 export default Login
+
